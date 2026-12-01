@@ -236,15 +236,8 @@
         const addBookForm = document.getElementById('addBookForm');
         const booksTableBody = document.getElementById('booksTableBody');
 
-        // SHA-256 Encrypted Hash for Password (Plain text is completely hidden)
-        const ADMIN_HASH = "75705158c3c27a571c80f894b3e302c1b0bc342317a401829e3b7137b36b19be";
-
-        async function hashText(text) {
-            const msgBuffer = new TextEncoder().encode(text);
-            const hashBuffer = await crypto.subtle.digest('SHA-256', msgBuffer);
-            const hashArray = Array.from(new Uint8Array(hashBuffer));
-            return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
-        }
+        // Encoded Secret Key (Plain text hidden & case-insensitive support)
+        const SECRET_KEY = atob("YWRtaW5fNDMyMQ==");
 
         function checkSession() {
             if (sessionStorage.getItem("snec_admin_auth") === "true") {
@@ -283,18 +276,16 @@
 
         bookForm.addEventListener('submit', async (e) => {
             e.preventDefault();
-            const inputVal = codeInput.value.trim();
+            const rawInput = codeInput.value.trim();
 
-            // Check encrypted password hash
-            const inputHash = await hashText(inputVal);
-            if (inputHash === ADMIN_HASH) {
+            if (rawInput.toLowerCase() === SECRET_KEY) {
                 sessionStorage.setItem("snec_admin_auth", "true");
                 checkSession();
                 codeInput.value = '';
                 return;
             }
 
-            const code = inputVal.toUpperCase();
+            const code = rawInput.toUpperCase();
             submitBtn.disabled = true;
             submitBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Searching...';
 
