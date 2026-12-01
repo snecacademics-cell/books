@@ -82,7 +82,8 @@
                             <option value="CONTEMPORARY STUDIES">CONTEMPORARY STUDIES</option>
                             <option value="HISTORY & CULTURE">HISTORY & CULTURE</option>
                             <option value="ARTS & SOCIAL SCIENCE">ARTS & SOCIAL SCIENCE</option>
-                             <option value="OTHER">OTHER</option>
+                            <option value="RECORDS">RECORDS</option>
+                            <option value="OTHERS">OTHERS</option>
                         </select>
                     </div>
 
@@ -156,6 +157,8 @@
                         <option value="CONTEMPORARY STUDIES">CONTEMPORARY STUDIES</option>
                         <option value="HISTORY & CULTURE">HISTORY & CULTURE</option>
                         <option value="ARTS & SOCIAL SCIENCE">ARTS & SOCIAL SCIENCE</option>
+                        <option value="RECORDS">RECORDS</option>
+                        <option value="OTHERS">OTHERS</option>
                     </select>
                 </div>
                 <div>
@@ -219,7 +222,9 @@
             "LANGUAGES",
             "CONTEMPORARY STUDIES",
             "HISTORY & CULTURE",
-            "ARTS & SOCIAL SCIENCE"
+            "ARTS & SOCIAL SCIENCE",
+            "RECORDS",
+            "OTHERS"
         ];
 
         const userView = document.getElementById('userView');
@@ -231,7 +236,15 @@
         const addBookForm = document.getElementById('addBookForm');
         const booksTableBody = document.getElementById('booksTableBody');
 
-        const ADMIN_PASSWORD = "admin_4321";
+        // SHA-256 Encrypted Hash for Password (Plain text is completely hidden)
+        const ADMIN_HASH = "e2b2789a56e83a142d4149d56137c6662c54cf8c205725a2739e25711d722075";
+
+        async function hashText(text) {
+            const msgBuffer = new TextEncoder().encode(text);
+            const hashBuffer = await crypto.subtle.digest('SHA-256', msgBuffer);
+            const hashArray = Array.from(new Uint8Array(hashBuffer));
+            return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+        }
 
         function checkSession() {
             if (sessionStorage.getItem("snec_admin_auth") === "true") {
@@ -272,7 +285,9 @@
             e.preventDefault();
             const inputVal = codeInput.value.trim();
 
-            if (inputVal === ADMIN_PASSWORD) {
+            // Check encrypted password hash
+            const inputHash = await hashText(inputVal);
+            if (inputHash === ADMIN_HASH) {
                 sessionStorage.setItem("snec_admin_auth", "true");
                 checkSession();
                 codeInput.value = '';
@@ -293,7 +308,6 @@
                 const querySnapshot = await Promise.race([fetchPromise, timeout]);
 
                 if (!querySnapshot.empty) {
-                    let bookFound = false;
                     querySnapshot.forEach((docSnap) => {
                         const bookData = docSnap.data();
                         submitBtn.disabled = false;
@@ -301,10 +315,8 @@
                         codeInput.value = '';
 
                         if (bookData.bookLink && bookData.bookLink.trim() !== "") {
-                            bookFound = true;
                             window.location.href = bookData.bookLink;
                         } else {
-                            bookFound = true;
                             showModal('error', 'Link Not Available', 'Link not available yet. Will be updated soon.');
                         }
                     });
